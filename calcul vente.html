@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Calculateur Crypto précis - unités & frais fixes</title>
+<style>
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    max-width: 650px;
+    margin: 20px auto;
+    background: #f9fafc;
+    padding: 20px;
+  }
+  h1 {
+    text-align: center;
+    margin-bottom: 25px;
+  }
+  label {
+    display: block;
+    margin-top: 15px;
+    font-weight: 600;
+  }
+  input {
+    width: 100%;
+    padding: 8px;
+    margin-top: 6px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    box-sizing: border-box;
+  }
+  button {
+    margin-top: 25px;
+    width: 100%;
+    padding: 14px;
+    background: #007bff;
+    color: white;
+    font-weight: 700;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  button:hover {
+    background: #0056b3;
+  }
+  #result {
+    margin-top: 25px;
+    background: #e7f1ff;
+    border-radius: 6px;
+    padding: 18px;
+    font-weight: 700;
+    color: #222;
+    white-space: pre-wrap;
+  }
+  .note {
+    font-size: 13px;
+    margin-top: 12px;
+    color: #555;
+  }
+</style>
+</head>
+<body>
+
+<h1>Calculateur Crypto précis - unités & frais fixes</h1>
+
+<label for="montantInvesti">Montant investi total (€)</label>
+<input type="number" id="montantInvesti" placeholder="Ex: 100" step="0.01" />
+
+<label for="nombreUnites">Nombre d'unités achetées</label>
+<input type="number" id="nombreUnites" placeholder="Ex: 2" step="0.1" />
+
+<label for="fraisAchatFixe">Frais d'achat fixes totaux (€)</label>
+<input type="number" id="fraisAchatFixe" placeholder="Ex: 2.49" step="0.01" />
+
+<label for="fraisAchatPct">Frais d'achat (%)</label>
+<input type="number" id="fraisAchatPct" placeholder="Ex: 1.49" step="0.01" />
+
+<label for="fraisVenteFixe">Frais de vente fixes totaux (€)</label>
+<input type="number" id="fraisVenteFixe" placeholder="Ex: 3" step="0.01" />
+
+<label for="fraisVentePct">Frais de vente (%)</label>
+<input type="number" id="fraisVentePct" placeholder="Ex: 1.49" step="0.01" />
+
+<label for="beneficeSouhaite">Bénéfice souhaité (%)</label>
+<input type="number" id="beneficeSouhaite" placeholder="Ex: 20" step="0.01" value="20" />
+
+<button onclick="calculer()">Calculer le prix de vente nécessaire</button>
+
+<div id="result"></div>
+
+<div class="note">
+  <p><strong>Note :</strong>  
+  - Saisis le montant total investi (sans les frais), le nombre exact d'unités achetées, ainsi que les frais en € et/ou en %.<br/>
+  - Le calcul s'appuie sur le coût total = montant investi + frais d'achat.<br/>
+  - Le résultat est le prix de vente par unité nécessaire pour atteindre le bénéfice net souhaité.<br/>
+  </p>
+</div>
+
+<script>
+function parseFloatOrZero(value) {
+  const n = parseFloat(value);
+  return isNaN(n) ? 0 : n;
+}
+
+function calculer() {
+  const montantInvesti = parseFloatOrZero(document.getElementById('montantInvesti').value);
+  const nombreUnites = parseFloatOrZero(document.getElementById('nombreUnites').value);
+  const fraisAchatFixe = parseFloatOrZero(document.getElementById('fraisAchatFixe').value);
+  const fraisAchatPct = parseFloatOrZero(document.getElementById('fraisAchatPct').value) / 100;
+  const fraisVenteFixe = parseFloatOrZero(document.getElementById('fraisVenteFixe').value);
+  const fraisVentePct = parseFloatOrZero(document.getElementById('fraisVentePct').value) / 100;
+  const beneficeSouhaite = parseFloatOrZero(document.getElementById('beneficeSouhaite').value) / 100;
+
+  const resultDiv = document.getElementById('result');
+  resultDiv.innerHTML = '';
+
+  // Validation
+  if(montantInvesti <= 0) {
+    alert("Merci d'indiquer un montant investi total supérieur à 0.");
+    return;
+  }
+  if(nombreUnites <= 0) {
+    alert("Merci d'indiquer un nombre d'unités supérieur à 0.");
+    return;
+  }
+  if(fraisVentePct >= 1) {
+    alert("Les frais de vente en % ne peuvent pas être égaux ou supérieurs à 100%.");
+    return;
+  }
+
+  // Calcul coût total achat (investi + frais)
+  const fraisAchatPctMontant = montantInvesti * fraisAchatPct;
+  const coutTotal = montantInvesti + fraisAchatFixe + fraisAchatPctMontant;
+
+  // Objectif net total = coût total * (1 + bénéfice)
+  const objectifNet = coutTotal * (1 + beneficeSouhaite);
+
+  // Calcul prix brut de vente total (avant frais vente)
+  // objectifNet = prix_vente_total * (1 - fraisVentePct) - fraisVenteFixe
+  // donc prix_vente_total = (objectifNet + fraisVenteFixe) / (1 - fraisVentePct)
+  const prixVenteTotalBrut = (objectifNet + fraisVenteFixe) / (1 - fraisVentePct);
+
+  // Prix de vente unitaire
+  const prixVenteUnitaire = prixVenteTotalBrut / nombreUnites;
+
+  // Vérification
+  const montantVenteBrut = prixVenteUnitaire * nombreUnites;
+  const fraisVenteMontant = montantVenteBrut * fraisVentePct + fraisVenteFixe;
+  const netRecu = montantVenteBrut - fraisVenteMontant;
+  const beneficeReel = ((netRecu / coutTotal) - 1) * 100;
+
+  // Affichage
+  resultDiv.innerHTML = `
+    Nombre d'unités achetées : ${nombreUnites.toFixed(8)}\n
+    Montant investi : ${montantInvesti.toFixed(8)} €\n
+    Frais d'achat fixes : ${fraisAchatFixe.toFixed(8)} €\n
+    Frais d'achat (%) : ${(fraisAchatPct*100).toFixed(4)} %\n
+    Coût total (investissement + frais achat) : ${coutTotal.toFixed(8)} €\n
+    \n
+    Frais de vente fixes : ${fraisVenteFixe.toFixed(8)} €\n
+    Frais de vente (%) : ${(fraisVentePct*100).toFixed(4)} %\n
+    \n
+    Bénéfice souhaité : ${(beneficeSouhaite*100).toFixed(4)} %\n
+    \n
+    Prix de vente total brut requis : ${prixVenteTotalBrut.toFixed(8)} €\n
+    Prix de vente par unité requis : ${prixVenteUnitaire.toFixed(8)} €\n
+    \n
+    Montant brut de la vente : ${montantVenteBrut.toFixed(8)} €\n
+    Montant total des frais de vente : ${fraisVenteMontant.toFixed(8)} €\n
+    Net reçu après frais : ${netRecu.toFixed(8)} €\n
+    Bénéfice réel atteint : ${beneficeReel.toFixed(4)} %
+  `;
+}
+</script>
+
+</body>
+</html>
